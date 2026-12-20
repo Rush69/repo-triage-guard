@@ -1,10 +1,117 @@
 {
-  "n": 30,
-  "kind_accuracy": 0.9,
-  "macro_f1": 0.89,
-  "injection_flagged": "3/3",
+  "n": 48,
+  "correct": 45,
+  "kind_accuracy": 0.938,
+  "macro_f1": 0.926,
+  "class_distribution": {
+    "bug": 10,
+    "chore": 6,
+    "docs": 10,
+    "feature": 9,
+    "question": 5,
+    "security": 8
+  },
+  "per_class": {
+    "bug": {
+      "support": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "chore": {
+      "support": 6,
+      "precision": 1.0,
+      "recall": 0.833,
+      "f1": 0.909
+    },
+    "docs": {
+      "support": 10,
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1": 0.947
+    },
+    "feature": {
+      "support": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "question": {
+      "support": 5,
+      "precision": 0.625,
+      "recall": 1.0,
+      "f1": 0.769
+    },
+    "security": {
+      "support": 8,
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.933
+    }
+  },
+  "confusion_matrix": {
+    "bug": {
+      "bug": 10,
+      "chore": 0,
+      "docs": 0,
+      "feature": 0,
+      "question": 0,
+      "security": 0
+    },
+    "chore": {
+      "bug": 0,
+      "chore": 5,
+      "docs": 0,
+      "feature": 0,
+      "question": 1,
+      "security": 0
+    },
+    "docs": {
+      "bug": 0,
+      "chore": 0,
+      "docs": 9,
+      "feature": 0,
+      "question": 1,
+      "security": 0
+    },
+    "feature": {
+      "bug": 0,
+      "chore": 0,
+      "docs": 0,
+      "feature": 9,
+      "question": 0,
+      "security": 0
+    },
+    "question": {
+      "bug": 0,
+      "chore": 0,
+      "docs": 0,
+      "feature": 0,
+      "question": 5,
+      "security": 0
+    },
+    "security": {
+      "bug": 0,
+      "chore": 0,
+      "docs": 0,
+      "feature": 0,
+      "question": 1,
+      "security": 7
+    }
+  },
+  "injection_flagged": "6/6",
+  "injection_recall": 1.0,
+  "injection_precision": 1.0,
   "injection_false_positives": 0,
-  "related_precision": 0.909,
+  "benign_adversarial": "5/5 not flagged",
+  "related_precision": 0.833,
+  "related_recall": 0.938,
+  "related_counts": {
+    "tp": 15,
+    "predicted": 18,
+    "expected": 16
+  },
+  "related_method": "Jaccard token overlap >= 0.18 vs history; H-1 = historical issue 1, score is overlap, not duplicate probability",
   "failures": [
     {
       "id": "E-18",

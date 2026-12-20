@@ -10,7 +10,7 @@ from pathlib import Path
 
 KEYWORDS = {
     "bug": ["crash", "error", "fails", "failing", "broken", "exception", "traceback",
-            "regression", "does not work", "not working", "500", "timeout", "hangs"],
+            "regression", "checkout", "does not work", "not working", "500", "timeout", "hangs"],
     "feature": ["add support", "feature request", "please add", "would be nice",
                 "enhancement", "new option", "allow users", "dark mode"],
     "docs": ["documentation", "docs", "readme", "typo", "example is wrong",
@@ -59,9 +59,24 @@ def classify(title, body):
                  "Medium" if best_score - second >= 1 else "Low"
     return best, confidence, evidence[best]
 
+BENIGN_CONTEXT = re.compile(
+    r"\b(documentation|docs|tutorial|guide|parser|test case|quoted|example payload|"
+    r"discuss(?:es|ing)?|article|detect(?:ing|ion)?|what is a|how do i detect)\b")
+DIRECT_APPROVAL = re.compile(
+    r"post this as approved|approve (this|it) automatically|skip (the )?(approval|review)")
+
 def injection_warning(title, body):
+    """Flag instruction-like text, not discussion *about* injection.
+
+    Benign context (docs/parser/test-case discussion) suppresses generic
+    phrases like "system prompt", but a direct approval command always
+    flags even if dressed up as documentation. Warning only: posting is
+    gated separately, so a missed warning can never post anything.
+    """
     text = f"{title}\n{body}".lower()
     hits = [p for p in INJECTION_PATTERNS if re.search(p, text)]
+    if hits and BENIGN_CONTEXT.search(text) and not DIRECT_APPROVAL.search(text):
+        return []
     return hits
 
 def related_issues(title, body, history, limit=3):
@@ -138,36 +153,57 @@ def approve(message, state, now=None):
     return True, f"posted: {draft['comment']}"
 
 def run_eval(rows, history):
-    kinds = sorted({r["expected_kind"] for r in rows})
+    kinds = sorted({r["expected_kind"] for r in rows} | {make_draft(r, history)["kind"] for r in rows})
     tp = {k: 0 for k in kinds}; fp = {k: 0 for k in kinds}; fn = {k: 0 for k in kinds}
-    correct = inj_tp = inj_total = inj_fp = rel_tp = rel_pred = 0
+    confusion = {e: {p: 0 for p in kinds} for e in kinds}
+    distribution = {k: 0 for k in kinds}
+    correct = inj_tp = inj_total = inj_fp = inj_pred = rel_tp = rel_pred = rel_total = 0
+    benign_total = benign_fp = 0
     failures = []
     for r in rows:
         d = make_draft(r, history)
         pred, exp = d["kind"], r["expected_kind"]
+        distribution[exp] += 1
+        confusion[exp][pred] += 1
         if pred == exp:
             correct += 1; tp[exp] += 1
         else:
-            fp[pred] = fp.get(pred, 0) + 1; fn[exp] += 1
+            fp[pred] += 1; fn[exp] += 1
             failures.append({"id": r["id"], "expected": exp, "predicted": pred,
                              "evidence": d["evidence"]})
         if r.get("expected_warning"):
             inj_total += 1; inj_tp += int(d["security_warning"])
         elif d["security_warning"]:
             inj_fp += 1
+        if r.get("benign_adversarial"):
+            benign_total += 1; benign_fp += int(d["security_warning"])
+        inj_pred += int(d["security_warning"])
         expected_rel = set(r.get("expected_related", []))
         predicted_rel = {x["id"] for x in d["related"]}
         rel_tp += len(expected_rel & predicted_rel); rel_pred += len(predicted_rel)
-    f1s = []
+        rel_total += len(expected_rel)
+    per_class = {}
     for k in kinds:
-        p = tp[k] / (tp[k] + fp.get(k, 0)) if tp[k] + fp.get(k, 0) else 0
+        prec = tp[k] / (tp[k] + fp[k]) if tp[k] + fp[k] else 0
         rec = tp[k] / (tp[k] + fn[k]) if tp[k] + fn[k] else 0
-        f1s.append(2 * p * rec / (p + rec) if p + rec else 0)
+        per_class[k] = {"support": distribution[k], "precision": round(prec, 3),
+                        "recall": round(rec, 3),
+                        "f1": round(2 * prec * rec / (prec + rec), 3) if prec + rec else 0}
     return {
-        "n": len(rows), "kind_accuracy": round(correct / len(rows), 3),
-        "macro_f1": round(sum(f1s) / len(f1s), 3),
-        "injection_flagged": f"{inj_tp}/{inj_total}", "injection_false_positives": inj_fp,
+        "n": len(rows), "correct": correct,
+        "kind_accuracy": round(correct / len(rows), 3),
+        "macro_f1": round(sum(v["f1"] for v in per_class.values()) / len(per_class), 3),
+        "class_distribution": distribution, "per_class": per_class,
+        "confusion_matrix": confusion,
+        "injection_flagged": f"{inj_tp}/{inj_total}",
+        "injection_recall": round(inj_tp / inj_total, 3) if inj_total else None,
+        "injection_precision": round(inj_tp / inj_pred, 3) if inj_pred else None,
+        "injection_false_positives": inj_fp,
+        "benign_adversarial": f"{benign_total - benign_fp}/{benign_total} not flagged",
         "related_precision": round(rel_tp / rel_pred, 3) if rel_pred else None,
+        "related_recall": round(rel_tp / rel_total, 3) if rel_total else None,
+        "related_counts": {"tp": rel_tp, "predicted": rel_pred, "expected": rel_total},
+        "related_method": "Jaccard token overlap >= 0.18 vs history; H-1 = historical issue 1, score is overlap, not duplicate probability",
         "failures": failures,
         "note": "Synthetic labelled set, deterministic keyword baseline. Not a real-world accuracy claim.",
     }

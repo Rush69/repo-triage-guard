@@ -2,7 +2,11 @@
 
 **Future AGI Hacks · Track 02 Engineering at enterprise scale**
 
-AI issue triage that cannot post by itself. Repo Triage Guard classifies a
+An agent-workflow guardrail for issue triage that cannot post by itself.
+Honest architecture: the classifier is a deterministic keyword/evidence
+baseline (no LLM is integrated or claimed); the contribution is the
+approval gate around it — any future LLM proposer would sit behind the
+same draft/exact-approval/replay controls. Repo Triage Guard classifies a
 GitHub-style issue, shows its evidence, links *related* historical issues
 (never unverified "duplicates"), quarantines instruction-like issue text,
 and stores a draft marked **NOT POSTED**. Only a human sending the exact
@@ -53,10 +57,17 @@ State is a local JSON file (`.triage-state.json`, git-ignored in a real repo).
 
 ## Eval
 
-30 synthetic labelled issues (`data/eval.jsonl`): bug/feature/docs/security/
-question/chore, including injection, ambiguous, and related cases.
-See `results/eval-results.md` for measured scores and the failure we fixed.
-Synthetic regression harness, not a real-world accuracy claim.
+48 synthetic labelled issues (`data/eval.jsonl`): bug 10, docs 10,
+feature 9, security 8, chore 6, question 5 — including 6 injection and
+5 benign-adversarial (discussion *about* injection) cases.
+45/48 correct, macro-F1 0.926, injection 6/6, benign adversarial 5/5
+not flagged, related precision 0.833 (15/18), related recall 0.938
+(15/16; Jaccard token overlap >= 0.18, H-1 = historical issue 1).
+Per-class precision/recall/F1 and the confusion matrix are in
+`results/eval-results.md` / `.json`. Synthetic regression harness tuned
+on this same set — not held-out or real-world accuracy. Tests: 12/12,
+including state persistence across restart, replay-after-reload, and
+expiry-after-reload.
 
 ## Non-goals
 
@@ -75,7 +86,9 @@ python3 -m http.server 8765
 
 Paste issue → draft NOT POSTED → related/injection warning → vague approval
 rejected → exact `post draft <id>` posts once → replay rejected. The
-Trace/Eval section at the bottom is screenshot-ready for the bonus.
+128-bit ID is never typed by hand in the UI: "Fill exact command"
+button copies it into the approval box (CLI users copy-paste the line).
+Short codes were rejected deliberately — a guessable code weakens the gate.
 
 ## Future AGI trace/eval status (honest)
 
@@ -97,7 +110,7 @@ Rust dependency). Official docs
 JSON to `POST https://api.futureagi.com/tracer/v1/traces` with headers
 `X-Api-Key` + `X-Secret-Key`, resource `project_name` + `project_type=observe`;
 keys resolve to the owning org/workspace. `future_agi_adapter.py` is
-stdlib-only and sends exactly that (mock-server tested, 7/7 tests).
+stdlib-only and sends exactly that (mock-server tested; 12/12 tests total).
 Live send was screenshot-verified 20 Dec 2026 as above. To reproduce
 with your own keys:
 
@@ -112,7 +125,7 @@ Expect `connected=True http=200`, then check the Tracing view for the
 `eval.summary` span. Never commit or chat the keys.
 
 Claim bounds: "no autonomous posting" describes this workflow/demo;
-"0 false positives" is on the 30-case synthetic test set above, not a
+"0 false positives" is on the 48-case synthetic test set above, not a
 real-world guarantee. The trace snapshot only proves ingestion succeeded
 and `eval.summary` was recorded — it shows no run detail, so it does not
 prove the agent caught its own mistake. That evidence is the local eval
