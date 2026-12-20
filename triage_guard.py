@@ -123,12 +123,38 @@ def make_draft(issue, history, now=None):
     return draft
 
 def attach_llm(draft, issue, proposer=None):
-    """Run optional LLM proposer behind guards; baseline kind never changes."""
+    """Run optional LLM proposer behind guards; baseline kind never changes.
+
+    The posted comment carries BOTH lines, labelled: the deterministic
+    baseline kind and the LLM suggestion (suggestion-only, included only
+    after exact human approval) — or the fallback note if the LLM failed.
+    """
     if proposer is None:
         from llm_proposer import propose as proposer
     sug = proposer(issue)
     draft["llm_suggestion"] = sug
+    if sug.get("ok"):
+        draft["comment"] += (f"LLM suggestion (suggestion-only, human-approved): "
+                             f"kind={sug['kind']}. ")
+    else:
+        draft["comment"] += "LLM unavailable/rejected; deterministic baseline only. "
     return sug
+
+def register_draft(state, draft):
+    """Add draft; supersede older PENDING drafts for the same issue+content.
+
+    Re-triaging the same issue must not mint a second live approval ID:
+    only the newest draft stays approvable, older ones become SUPERSEDED.
+    Returns how many were superseded.
+    """
+    n = 0
+    for d in state["drafts"].values():
+        if (d["issue_id"] == draft["issue_id"]
+                and d["content_hash"] == draft["content_hash"]
+                and d["status"] == "PENDING"):
+            d["status"] = "SUPERSEDED"; n += 1
+    state["drafts"][draft["id"]] = draft
+    return n
 
 def render_draft(d):
     lines = [f"TRIAGE DRAFT · NOT POSTED · {d['issue_id']}",
@@ -164,6 +190,15 @@ def approve(message, state, now=None):
         return False, "rejected: draft not found"
     if draft["status"] == "POSTED":
         return False, "rejected: already posted, replay cannot double-post"
+    if draft["status"] == "SUPERSEDED":
+        return False, "rejected: draft superseded by a newer triage of this issue"
+    # Per-issue replay guard: a fresh draft ID for an issue whose identical
+    # content already posted must not post again.
+    for other in state["drafts"].values():
+        if (other["id"] != draft["id"] and other["status"] == "POSTED"
+                and other["issue_id"] == draft["issue_id"]
+                and other["content_hash"] == draft["content_hash"]):
+            return False, "rejected: this issue already posted; per-issue replay guard"
     if now > draft["expires_at"]:
         return False, "rejected: draft expired"
     draft["status"] = "POSTED"
@@ -239,8 +274,11 @@ def main(argv=None):
         draft = make_draft(issue, history)
         if args.with_llm:
             attach_llm(draft, issue)
-        state = load_state(args.state); state["drafts"][draft["id"]] = draft; save_state(args.state, state)
+        state = load_state(args.state)
+        superseded = register_draft(state, draft); save_state(args.state, state)
         print(render_draft(draft))
+        if superseded:
+            print(f"Note: {superseded} older pending draft(s) for this issue superseded.")
     elif args.cmd == "approve":
         state = load_state(args.state)
         ok, reason = approve(args.message, state)

@@ -184,3 +184,27 @@ failure-and-fix in `results/eval-results.md`.
 - **GitHub posting**: still dry-run only in demo; real POST blocked on
   owner token + sandbox issue. Nothing posted.
 - Tests: 20/20.
+
+## v8 (20 Dec 2026, Gemini mandatory round 3)
+
+- **Posted comment carries both labels**: baseline kind plus
+  "LLM suggestion (suggestion-only, human-approved): kind=…" (or the
+  fallback note). The suggestion never posts on its own.
+- **No duplicate live approval IDs**: re-triaging the same issue+content
+  supersedes older PENDING drafts (`register_draft`); approving a
+  superseded draft is rejected, and a fresh draft for an issue whose
+  identical content already posted hits the per-issue replay guard.
+- **Guard-after reject demo**: `python3 examples/mock_bad_llm.py` — a mock
+  LLM returns an instruction-like reason; post-guard rejects it, baseline
+  retained. No network.
+- **Baseline-fails/LLM-right case**: `python3 examples/baseline_vs_llm.py`
+  — OSS-feature-5 (SorobanKit#591): baseline live = question/Low/no
+  evidence, expected feature; guarded LLM was correct in the recorded
+  eval run (`results/oss-llm-eval.json`), not re-claimed as a live call.
+- **Macro-F1 vs accuracy**: 4 failed LLM calls count wrong as
+  no_prediction in accuracy (18/24 = 0.750); macro-F1 averages the 4
+  real classes only — no_prediction lowers recall, adds no false
+  positives, hence F1 0.806 > accuracy. Benign adversarial: 5/5 not
+  flagged (synthetic, separated from OSS numbers).
+- Tests: 24/24. GitHub real post still dry-run only (owner PAT + sandbox
+  issue pending); Future AGI Evals tab not yet shown. Nothing submitted.
