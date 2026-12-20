@@ -153,7 +153,7 @@ failure-and-fix in `results/eval-results.md`.
 - **GitHub sandbox posting** (`github_poster.py`): dry-run by default,
   prints exact request with token redacted. Real comment POST needs
   exact approval recorded + `--execute` + `GITHUB_TOKEN` in your own
-  env; HTTP status recorded (201 = created). Nothing posted yet.
+  env; HTTP status recorded (201 = created). Real post proven 20 Dec 2026 (v9 below).
 - **Persistence demo**: `python3 demo_persistence.py` — restart reload,
   replay-after-reload rejected, 25h expiry rejected. UI "Fill exact
   command" button in `index.html` (test-asserted).
@@ -179,10 +179,10 @@ failure-and-fix in `results/eval-results.md`.
 - **Span order fixed**: triage.root → parse → quarantine → llm.suggestion
   → classify → relate → draft → approval_gate → eval.summary, parented,
   input/output + `gen_ai.usage.*` token attributes (mock-server tested).
-  The 20 Dec 16:14 UI screenshot shows the OLD order; a UI rerun with the
-  owner's FI keys is pending and not claimed yet.
-- **GitHub posting**: still dry-run only in demo; real POST blocked on
-  owner token + sandbox issue. Nothing posted.
+  The 20 Dec 16:14 UI screenshot showed the OLD order; the owner reran
+  it 16:48 WIB and the UI shows the fixed order, 324 tokens (above).
+- **GitHub posting**: dry-run in the v6 demo; real POST proven later
+  on 20 Dec 2026 (v9 below).
 - Tests: 20/20.
 
 ## v8 (20 Dec 2026, Gemini mandatory round 3)
@@ -206,5 +206,22 @@ failure-and-fix in `results/eval-results.md`.
   real classes only — no_prediction lowers recall, adds no false
   positives, hence F1 0.806 > accuracy. Benign adversarial: 5/5 not
   flagged (synthetic, separated from OSS numbers).
-- Tests: 24/24. GitHub real post still dry-run only (owner PAT + sandbox
-  issue pending); Future AGI Evals tab not yet shown. Nothing submitted.
+- Tests: 24/24. GitHub real post was dry-run only at v8; proven at v9
+  below. Future AGI Evals tab not yet shown. Nothing submitted.
+
+## v9 (20 Dec 2026, real GitHub post)
+
+- **Real post proven**: on 20 Dec 2026 the owner ran the full flow from
+  his phone (Termux): triage `--with-llm` → exact `post draft <id>`
+  approval → `github_poster.py --issue 1 --execute` with his own
+  fine-grained PAT (issues:write, this repo only). Result:
+  `dry_run: false`, `http_status: 201`, comment live at
+  https://github.com/Rush69/repo-triage-guard/issues/1
+  ("Triage: kind=bug (High confidence, keyword-baseline). Evidence:
+  error, fails, checkout. Related: H-1. LLM suggestion
+  (suggestion-only, human-approved): kind=bug."). Token never left the
+  owner's environment; poster output redacts it.
+- Dry-run remains the default for anyone reproducing; `--execute` +
+  `GITHUB_TOKEN` in your own env is required for a real POST.
+- Tests: 24/24. Future AGI Evals/Protect tab still not shown; eval
+  scores remain local (synthetic + recorded OSS), not platform-run.
