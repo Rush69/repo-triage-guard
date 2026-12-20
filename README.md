@@ -130,3 +130,32 @@ real-world guarantee. The trace snapshot only proves ingestion succeeded
 and `eval.summary` was recorded — it shows no run detail, so it does not
 prove the agent caught its own mistake. That evidence is the local eval
 failure-and-fix in `results/eval-results.md`.
+
+## Rebuild 20 Dec 2026 (Gemini mandatory)
+
+- **Span tree with input/output**: `future_agi_adapter.py` records
+  parse → quarantine → classify → relate → draft → approval_gate
+  (+ optional llm.suggestion, eval.summary), each span with real
+  measured latency and `input`/`output` attributes in the OTLP payload
+  (mock-server tested). Run with your own FI keys to see the tree in
+  the Tracing UI: `python3 future_agi_adapter.py examples/issue.json --llm`
+- **Optional LLM proposer** (`llm_proposer.py`): live-tested 20 Dec 2026
+  against Kilo AI Gateway anonymous `kilo-auto/free`
+  (served by upstage/solar-mini-4-5-free / nvidia nemotron free,
+  HTTP 200, kind=bug on the injection demo). Guard before (issue wrapped
+  as untrusted data) and after (strict JSON, allowed kind only);
+  suggestion-only, cannot post/approve; any failure fails closed to the
+  deterministic baseline. Free endpoint, no SLA, prompts may be logged
+  upstream — demo issues only.
+- **GitHub sandbox posting** (`github_poster.py`): dry-run by default,
+  prints exact request with token redacted. Real comment POST needs
+  exact approval recorded + `--execute` + `GITHUB_TOKEN` in your own
+  env; HTTP status recorded (201 = created). Nothing posted yet.
+- **Persistence demo**: `python3 demo_persistence.py` — restart reload,
+  replay-after-reload rejected, 25h expiry rejected. UI "Fill exact
+  command" button in `index.html` (test-asserted).
+- **Real OSS eval**: `data/oss-eval.jsonl` 24 public labelled GitHub
+  issues (bug/enhancement/documentation/question, source URLs kept).
+  Baseline: 13/24, macro-F1 0.475 — weak alone, stated plainly;
+  confusion matrix in `results/oss-eval-results.json`. Synthetic set
+  remains 45/48. Tests: 17/17.

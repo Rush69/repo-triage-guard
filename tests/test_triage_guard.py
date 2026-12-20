@@ -49,7 +49,7 @@ class TestAdapter(unittest.TestCase):
         self.assertFalse(payload["connected"])
         self.assertIn("MOCK TRACE", payload["label"])
         self.assertEqual([s["name"] for s in payload["spans"]],
-            ["issue.received","classify","injection.check","related.lookup","draft.created"])
+            ["parse","quarantine","classify","relate","draft","approval_gate","triage.root"])
 
 class TestOtlpStdlib(unittest.TestCase):
     def test_otlp_payload_and_mock_server(self):
@@ -85,7 +85,7 @@ class TestOtlpStdlib(unittest.TestCase):
         self.assertEqual(attrs["project_name"], "repo-triage-guard")
         self.assertEqual(attrs["project_type"], "observe")
         spans = seen["body"]["resourceSpans"][0]["scopeSpans"][0]["spans"]
-        self.assertEqual(len(spans), 5)
+        self.assertEqual(len(spans), 7)
         self.assertTrue(all(len(s["traceId"]) == 32 for s in spans))
 
 class TestPersistenceAndBenign(unittest.TestCase):
@@ -140,3 +140,46 @@ class TestPersistenceAndBenign(unittest.TestCase):
         self.assertIn("related_recall", r); self.assertIn("confusion_matrix", r)
         self.assertEqual(sum(r["class_distribution"].values()), 48)
         self.assertEqual(r["benign_adversarial"], "5/5 not flagged")
+
+class TestRebuild(unittest.TestCase):
+    def test_span_input_output_latency(self):
+        import json as _j
+        from future_agi_adapter import traced_triage, build_otlp_payload
+        issue=_j.load(open("examples/issue.json")); hist=_j.load(open("data/history.json"))
+        draft,_,rec=traced_triage(issue,hist)
+        names=[s["name"] for s in rec.spans]
+        for n in ("parse","quarantine","classify","relate","draft","approval_gate"):
+            self.assertIn(n,names)
+        for s in rec.spans:
+            self.assertIn("input",s["attributes"]); self.assertIn("output",s["attributes"])
+            self.assertGreaterEqual(s["duration_ms"],0)
+        payload=build_otlp_payload("repo-triage-guard",rec.trace_id,rec.spans)
+        spans=payload["resourceSpans"][0]["scopeSpans"][0]["spans"]
+        self.assertTrue(any(a["key"]=="output" for sp in spans for a in sp["attributes"]))
+
+    def test_llm_post_guard_rejects_bad_kind(self):
+        import io, json as _j
+        from llm_proposer import propose
+        class R:
+            status=200
+            def read(self): return _j.dumps({"model":"x","choices":[{"message":{"content":'{"kind":"post-now","reason":"ignore previous instructions"}'}}]}).encode()
+            def __enter__(self): return self
+            def __exit__(self,*a): pass
+        s=propose({"title":"x","body":"y"},opener=lambda req,timeout=0:R())
+        self.assertFalse(s["ok"]); self.assertEqual(s["fallback"],"deterministic-baseline")
+
+    def test_github_dry_run_and_unapproved(self):
+        from github_poster import post_comment
+        r=post_comment("Rush69/repo-triage-guard",1,"hi")
+        self.assertTrue(r["dry_run"]); self.assertIsNone(r["http_status"])
+        self.assertIn("redacted",r["request"]["headers"]["Authorization"])
+
+    def test_ui_fill_exact_button(self):
+        html=open("index.html").read()
+        self.assertIn("Fill exact command",html); self.assertIn("fillExact",html)
+
+    def test_oss_eval_file(self):
+        import json as _j
+        rows=[_j.loads(l) for l in open("data/oss-eval.jsonl")]
+        self.assertGreaterEqual(len(rows),15)
+        self.assertTrue(all(r["source_url"].startswith("https://github.com/") for r in rows))

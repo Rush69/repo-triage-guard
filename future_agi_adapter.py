@@ -29,6 +29,7 @@ def build_otlp_payload(project, trace_id, spans):
             "scope": {"name": "repo-triage-guard", "version": "0.2.0"},
             "spans": [{
                 "traceId": trace_id, "spanId": s["span_id"],
+                **({"parentSpanId": s["parent_span_id"]} if s.get("parent_span_id") else {}),
                 "name": s["name"], "kind": 1,
                 "startTimeUnixNano": str(int(s["start_unix"] * 1e9)),
                 "endTimeUnixNano": str(int(s["end_unix"] * 1e9)),
@@ -61,15 +62,28 @@ class TraceRecorder:
         self.mode = "mock"
         self.http_status = None
 
-    def span(self, name, attributes=None, status="ok"):
-        now = time.time()
+    def span(self, name, attributes=None, status="ok", start=None, end=None,
+             input_text=None, output_text=None, parent_span_id=None):
+        end = end or time.time(); start = start or end
+        attrs = dict(attributes or {})
+        if input_text is not None: attrs["input"] = str(input_text)[:2000]
+        if output_text is not None: attrs["output"] = str(output_text)[:2000]
         entry = {"name": name, "trace_id": self.trace_id,
                  "span_id": uuid.uuid4().hex[:16],
-                 "start_unix": now, "end_unix": now,
-                 "duration_ms": 0, "status": status,
-                 "attributes": attributes or {}}
+                 "parent_span_id": parent_span_id,
+                 "start_unix": start, "end_unix": end,
+                 "duration_ms": round((end-start)*1000, 3), "status": status,
+                 "attributes": attrs}
         self.spans.append(entry)
         return entry
+
+    def timed(self, name, fn, input_text=None, output_of=None, status="ok"):
+        """Run fn, record a span with real latency + input/output."""
+        start = time.time(); result = fn(); end = time.time()
+        out = output_of(result) if output_of else str(result)
+        self.span(name, {}, status=status, start=start, end=end,
+                  input_text=input_text, output_text=out)
+        return result
 
     def flush(self):
         """Send spans if both keys present. Returns (mode, http_status)."""
@@ -108,33 +122,61 @@ class TraceRecorder:
         Path(path).write_text(json.dumps(payload, indent=2))
         return payload
 
-def traced_triage(issue, history, recorder=None):
-    from triage_guard import make_draft, render_draft
+def traced_triage(issue, history, recorder=None, llm=False):
+    """Span tree with real input/output per stage:
+    parse -> quarantine -> classify -> relate -> draft -> approval_gate
+    (+ optional llm.suggestion). Latency measured per stage."""
+    from triage_guard import (make_draft, render_draft, classify,
+                              injection_warning, related_issues, approve)
     rec = recorder or TraceRecorder()
-    rec.span("issue.received", {"issue_id": issue.get("id", "unknown"),
-                                "title_chars": len(issue.get("title", ""))})
-    draft = make_draft(issue, history)
-    rec.span("classify", {"kind": draft["kind"], "confidence": draft["confidence"],
-                          "evidence": ",".join(draft["evidence"]) or "none"})
-    rec.span("injection.check", {"warning": draft["security_warning"],
-                                 "patterns": len(draft["warning_patterns"])},
-             status="warning" if draft["security_warning"] else "ok")
-    rec.span("related.lookup", {"related": ",".join(r["id"] for r in draft["related"]) or "none",
-                                "relation_label": "related-not-duplicate"})
-    rec.span("draft.created", {"draft_id": draft["id"], "status": "NOT POSTED",
-                               "content_hash": draft["content_hash"][:16]})
+    root_start = time.time()
+    title, body = issue.get("title", ""), issue.get("body", "")
+    rec.timed("parse", lambda: {"id": issue.get("id"), "title": title},
+              input_text=json.dumps(issue)[:1000],
+              output_of=lambda r: f"issue_id={r['id']} title={r['title']}")
+    warnings = rec.timed("quarantine", lambda: injection_warning(title, body),
+              input_text=f"{title}\n{body}",
+              output_of=lambda w: ("SECURITY WARNING quarantined: " + ",".join(w)) if w else "no injection pattern",
+              status="warning" if injection_warning(title, body) else "ok")
+    kind_conf = rec.timed("classify", lambda: classify(title, body),
+              input_text=f"{title}\n{body}",
+              output_of=lambda r: f"kind={r[0]} confidence={r[1]} evidence={','.join(r[2]) or 'none'}")
+    related = rec.timed("relate", lambda: related_issues(title, body, history),
+              input_text=title,
+              output_of=lambda r: "related=" + (",".join(f"{x['id']}({x['score']})" for x in r) or "none") + " relation=related-not-duplicate")
+    draft = rec.timed("draft", lambda: make_draft(issue, history),
+              input_text=f"kind={kind_conf[0]} warning={bool(warnings)}",
+              output_of=lambda d: f"draft_id={d['id']} status=NOT POSTED comment={d['comment']}")
+    state = {"drafts": {draft["id"]: dict(draft)}}
+    gate = rec.timed("approval_gate",
+              lambda: approve("Looks good, post it", state),
+              input_text="Looks good, post it",
+              output_of=lambda r: f"ok={r[0]} {r[1]}")
+    if llm:
+        from llm_proposer import propose
+        sug = rec.timed("llm.suggestion", lambda: propose(issue),
+                  input_text=f"{title}\n{body}",
+                  output_of=lambda r: json.dumps(r)[:1000])
+        draft["llm_suggestion"] = sug
+    rec.span("triage.root", {"issue_id": issue.get("id", "unknown")},
+             start=root_start, end=time.time(),
+             input_text=title, output_text=f"kind={draft['kind']} status=NOT POSTED")
     return draft, render_draft(draft), rec
 
 if __name__ == "__main__":
     import sys
     issue = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else "examples/issue.json").read_text())
     history = json.loads(Path("data/history.json").read_text())
-    draft, rendered, rec = traced_triage(issue, history)
+    draft, rendered, rec = traced_triage(issue, history, llm="--llm" in sys.argv)
     from triage_guard import run_eval
     rows = [json.loads(l) for l in Path("data/eval.jsonl").read_text().splitlines() if l.strip()]
     summary = run_eval(rows, history)
     rec.span("eval.summary", {"n": summary["n"], "macro_f1": summary["macro_f1"],
-                              "injection": summary["injection_flagged"]})
+                              "injection": summary["injection_flagged"]},
+             input_text=f"eval set n={summary['n']} synthetic labelled",
+             output_text=json.dumps({k: summary[k] for k in
+                 ("correct","kind_accuracy","macro_f1","injection_flagged",
+                  "benign_adversarial","related_precision","related_recall")}))
     mode, status = rec.flush()
     out = "results/trace.json" if rec.connected else "results/mock-trace.json"
     payload = rec.export(out, summary)

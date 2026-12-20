@@ -1,0 +1,153 @@
+{
+  "n": 24,
+  "correct": 13,
+  "kind_accuracy": 0.542,
+  "macro_f1": 0.475,
+  "class_distribution": {
+    "bug": 6,
+    "docs": 6,
+    "feature": 6,
+    "question": 6
+  },
+  "per_class": {
+    "bug": {
+      "support": 6,
+      "precision": 0.75,
+      "recall": 0.5,
+      "f1": 0.6
+    },
+    "docs": {
+      "support": 6,
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.857
+    },
+    "feature": {
+      "support": 6,
+      "precision": 0,
+      "recall": 0.0,
+      "f1": 0
+    },
+    "question": {
+      "support": 6,
+      "precision": 0.333,
+      "recall": 0.667,
+      "f1": 0.444
+    }
+  },
+  "confusion_matrix": {
+    "bug": {
+      "bug": 3,
+      "docs": 0,
+      "feature": 0,
+      "question": 3
+    },
+    "docs": {
+      "bug": 0,
+      "docs": 6,
+      "feature": 0,
+      "question": 0
+    },
+    "feature": {
+      "bug": 1,
+      "docs": 0,
+      "feature": 0,
+      "question": 5
+    },
+    "question": {
+      "bug": 0,
+      "docs": 2,
+      "feature": 0,
+      "question": 4
+    }
+  },
+  "injection_flagged": "0/0",
+  "injection_recall": null,
+  "injection_precision": null,
+  "injection_false_positives": 0,
+  "benign_adversarial": "0/0 not flagged",
+  "related_precision": null,
+  "related_recall": null,
+  "related_counts": {
+    "tp": 0,
+    "predicted": 0,
+    "expected": 0
+  },
+  "related_method": "Jaccard token overlap >= 0.18 vs history; H-1 = historical issue 1, score is overlap, not duplicate probability",
+  "failures": [
+    {
+      "id": "OSS-bug-4",
+      "expected": "bug",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-bug-5",
+      "expected": "bug",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-bug-6",
+      "expected": "bug",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-feature-1",
+      "expected": "feature",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-feature-2",
+      "expected": "feature",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-feature-3",
+      "expected": "feature",
+      "predicted": "bug",
+      "evidence": [
+        "error",
+        "failing"
+      ]
+    },
+    {
+      "id": "OSS-feature-4",
+      "expected": "feature",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-feature-5",
+      "expected": "feature",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-feature-6",
+      "expected": "feature",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "OSS-question-4",
+      "expected": "question",
+      "predicted": "docs",
+      "evidence": [
+        "docs"
+      ]
+    },
+    {
+      "id": "OSS-question-5",
+      "expected": "question",
+      "predicted": "docs",
+      "evidence": [
+        "tutorial"
+      ]
+    }
+  ],
+  "note": "Synthetic labelled set, deterministic keyword baseline. Not a real-world accuracy claim."
+}
