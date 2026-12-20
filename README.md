@@ -98,8 +98,10 @@ Official docs: Future AGI Cloud tracing/evals need a free account plus
 **ZeroTraceLabs** exists (20 Dec 2026); Rico holds the API keys himself —
 they are never committed here. Live trace export is **screenshot-verified** (20 Dec 2026): Rico ran the
 adapter from his phone (Termux), `connected=True http=200`, and the
-Future AGI Tracing view shows project `repo-triage-guard` with the
-`eval.summary` span. Without keys the adapter still runs in labelled
+Future AGI Tracing view shows project `repo-triage-guard` with the real
+span tree (20 Dec 2026 16:14 WIB): triage.root → parse → quarantine →
+classify → relate → draft → approval_gate → llm.suggestion →
+eval.summary, input/output attributes visible. Without keys the adapter still runs in labelled
 MOCK mode and exports `results/mock-trace.json` with traceAI-shaped
 spans (issue.received → classify → injection.check → related.lookup →
 draft.created → eval.summary).
@@ -126,9 +128,8 @@ Expect `connected=True http=200`, then check the Tracing view for the
 
 Claim bounds: "no autonomous posting" describes this workflow/demo;
 "0 false positives" is on the 48-case synthetic test set above, not a
-real-world guarantee. The trace snapshot only proves ingestion succeeded
-and `eval.summary` was recorded — it shows no run detail, so it does not
-prove the agent caught its own mistake. That evidence is the local eval
+real-world guarantee. The recorded trace proves the real span tree above with input/output
+attributes; it does not prove the agent caught its own mistake. That evidence is the local eval
 failure-and-fix in `results/eval-results.md`.
 
 ## Rebuild 20 Dec 2026 (Gemini mandatory)
