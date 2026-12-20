@@ -113,4 +113,7 @@ Expect `connected=True http=200`, then check the Tracing view for the
 
 Claim bounds: "no autonomous posting" describes this workflow/demo;
 "0 false positives" is on the 30-case synthetic test set above, not a
-real-world guarantee.
+real-world guarantee. The trace snapshot only proves ingestion succeeded
+and `eval.summary` was recorded — it shows no run detail, so it does not
+prove the agent caught its own mistake. That evidence is the local eval
+failure-and-fix in `results/eval-results.md`.
