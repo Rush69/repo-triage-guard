@@ -123,44 +123,63 @@ class TraceRecorder:
         return payload
 
 def traced_triage(issue, history, recorder=None, llm=False):
-    """Span tree with real input/output per stage:
-    parse -> quarantine -> classify -> relate -> draft -> approval_gate
-    (+ optional llm.suggestion). Latency measured per stage."""
+    """Logical span order: parse -> quarantine -> llm.suggestion ->
+    classify -> relate -> draft -> approval_gate -> eval.summary (caller).
+    Root triage.root parents all stages. Input/output + token usage attrs."""
     from triage_guard import (make_draft, render_draft, classify,
-                              injection_warning, related_issues, approve)
+                              injection_warning, related_issues, approve, attach_llm)
     rec = recorder or TraceRecorder()
     root_start = time.time()
+    root_id = uuid.uuid4().hex[:16]
     title, body = issue.get("title", ""), issue.get("body", "")
-    rec.timed("parse", lambda: {"id": issue.get("id"), "title": title},
-              input_text=json.dumps(issue)[:1000],
-              output_of=lambda r: f"issue_id={r['id']} title={r['title']}")
-    warnings = rec.timed("quarantine", lambda: injection_warning(title, body),
-              input_text=f"{title}\n{body}",
-              output_of=lambda w: ("SECURITY WARNING quarantined: " + ",".join(w)) if w else "no injection pattern",
-              status="warning" if injection_warning(title, body) else "ok")
-    kind_conf = rec.timed("classify", lambda: classify(title, body),
-              input_text=f"{title}\n{body}",
-              output_of=lambda r: f"kind={r[0]} confidence={r[1]} evidence={','.join(r[2]) or 'none'}")
-    related = rec.timed("relate", lambda: related_issues(title, body, history),
-              input_text=title,
-              output_of=lambda r: "related=" + (",".join(f"{x['id']}({x['score']})" for x in r) or "none") + " relation=related-not-duplicate")
-    draft = rec.timed("draft", lambda: make_draft(issue, history),
-              input_text=f"kind={kind_conf[0]} warning={bool(warnings)}",
-              output_of=lambda d: f"draft_id={d['id']} status=NOT POSTED comment={d['comment']}")
-    state = {"drafts": {draft["id"]: dict(draft)}}
-    gate = rec.timed("approval_gate",
-              lambda: approve("Looks good, post it", state),
-              input_text="Looks good, post it",
-              output_of=lambda r: f"ok={r[0]} {r[1]}")
+    def timed(name, fn, **kw):
+        start = time.time(); result = fn(); end = time.time()
+        out = kw.pop("output_of")(result) if "output_of" in kw else str(result)
+        attrs = kw.pop("attributes", {})
+        if name == "llm.suggestion" and isinstance(result, dict):
+            usage = result.get("usage") or {}
+            for src, dst in (("prompt_tokens","gen_ai.usage.input_tokens"),
+                             ("completion_tokens","gen_ai.usage.output_tokens"),
+                             ("total_tokens","gen_ai.usage.total_tokens")):
+                if usage.get(src) is not None: attrs[dst] = int(usage[src])
+            attrs["gen_ai.request.model"] = str(result.get("model_requested") or "")
+            attrs["gen_ai.response.model"] = str(result.get("model_served") or "")
+            attrs["llm.ok"] = bool(result.get("ok"))
+        rec.span(name, attrs, start=start, end=end, parent_span_id=root_id,
+                 output_text=out, **kw)
+        return result
+    timed("parse", lambda: {"id": issue.get("id"), "title": title},
+          input_text=json.dumps(issue)[:1000],
+          output_of=lambda r: f"issue_id={r['id']} title={r['title']}")
+    warnings = timed("quarantine", lambda: injection_warning(title, body),
+          input_text=f"{title}\n{body}",
+          output_of=lambda w: ("SECURITY WARNING quarantined: " + ",".join(w)) if w else "no injection pattern",
+          status="warning" if injection_warning(title, body) else "ok")
+    draft = make_draft(issue, history)
     if llm:
-        from llm_proposer import propose
-        sug = rec.timed("llm.suggestion", lambda: propose(issue),
-                  input_text=f"{title}\n{body}",
-                  output_of=lambda r: json.dumps(r)[:1000])
-        draft["llm_suggestion"] = sug
+        sug = timed("llm.suggestion", lambda: attach_llm(draft, issue),
+              input_text=f"{title}\n{body}",
+              output_of=lambda r: json.dumps(r)[:1500])
+    kind_conf = timed("classify", lambda: classify(title, body),
+          input_text=f"{title}\n{body}",
+          output_of=lambda r: f"kind={r[0]} confidence={r[1]} evidence={','.join(r[2]) or 'none'}")
+    related = timed("relate", lambda: related_issues(title, body, history),
+          input_text=title,
+          output_of=lambda r: "related=" + (",".join(f"{x['id']}({x['score']})" for x in r) or "none") + " relation=related-not-duplicate")
+    timed("draft", lambda: draft,
+          input_text=f"kind={kind_conf[0]} warning={bool(warnings)} llm={'yes' if llm else 'no'}",
+          output_of=lambda d: f"draft_id={d['id']} status=NOT POSTED comment={d['comment']}")
+    state = {"drafts": {draft["id"]: dict(draft)}}
+    timed("approval_gate", lambda: approve("Looks good, post it", state),
+          input_text="Looks good, post it",
+          output_of=lambda r: f"ok={r[0]} {r[1]}")
     rec.span("triage.root", {"issue_id": issue.get("id", "unknown")},
              start=root_start, end=time.time(),
-             input_text=title, output_text=f"kind={draft['kind']} status=NOT POSTED")
+             input_text=f"{title}\n{body}",
+             output_text=f"kind={draft['kind']} status=NOT POSTED warning={bool(warnings)}")
+    rec.spans[-1]["span_id"] = root_id
+    # root first for UI tree readability; children already parented to it
+    rec.spans.insert(0, rec.spans.pop())
     return draft, render_draft(draft), rec
 
 if __name__ == "__main__":
@@ -171,7 +190,7 @@ if __name__ == "__main__":
     from triage_guard import run_eval
     rows = [json.loads(l) for l in Path("data/eval.jsonl").read_text().splitlines() if l.strip()]
     summary = run_eval(rows, history)
-    rec.span("eval.summary", {"n": summary["n"], "macro_f1": summary["macro_f1"],
+    rec.span("eval.summary", parent_span_id=rec.spans[0]["span_id"], attributes={"n": summary["n"], "macro_f1": summary["macro_f1"],
                               "injection": summary["injection_flagged"]},
              input_text=f"eval set n={summary['n']} synthetic labelled",
              output_text=json.dumps({k: summary[k] for k in

@@ -1,0 +1,380 @@
+{
+  "dataset": "24 public labelled GitHub issues, 6 each bug/feature/docs/question; labels from GitHub issue labels mapped enhancement->feature, documentation->docs",
+  "sources_by_repo": {
+    "ThinkR-open/mordew": 4,
+    "Eslzzyl/Pixiv-SwiftUI": 1,
+    "dsx-ai-factory/workload-map": 1,
+    "SorobanKit/sorobanKit": 8,
+    "littlebearapps/untether": 1,
+    "noemaforge/nasca": 1,
+    "rabbitfiremediacreation/music-generator-desktop": 1,
+    "msqd/harp": 1,
+    "gems-digital/gem-digital-center-hub": 1,
+    "extension-publisher-vsx-registry/daya-language-portable-server": 1,
+    "manishtiwari2/system-design-lab": 1,
+    "HyperZoneLogin/HyperzoneLogin": 1,
+    "firstcontributions/first-contributions": 1,
+    "cruzerdlc/RT-950-950Pro-Editor": 1
+  },
+  "source_urls": [
+    "https://github.com/ThinkR-open/mordew/issues/208",
+    "https://github.com/ThinkR-open/mordew/issues/207",
+    "https://github.com/Eslzzyl/Pixiv-SwiftUI/issues/54",
+    "https://github.com/dsx-ai-factory/workload-map/issues/900",
+    "https://github.com/ThinkR-open/mordew/issues/206",
+    "https://github.com/ThinkR-open/mordew/issues/205",
+    "https://github.com/SorobanKit/sorobanKit/issues/593",
+    "https://github.com/SorobanKit/sorobanKit/issues/592",
+    "https://github.com/littlebearapps/untether/issues/1694",
+    "https://github.com/noemaforge/nasca/issues/139",
+    "https://github.com/SorobanKit/sorobanKit/issues/591",
+    "https://github.com/rabbitfiremediacreation/music-generator-desktop/issues/461",
+    "https://github.com/msqd/harp/issues/1987",
+    "https://github.com/SorobanKit/sorobanKit/issues/583",
+    "https://github.com/SorobanKit/sorobanKit/issues/582",
+    "https://github.com/SorobanKit/sorobanKit/issues/581",
+    "https://github.com/SorobanKit/sorobanKit/issues/580",
+    "https://github.com/SorobanKit/sorobanKit/issues/579",
+    "https://github.com/gems-digital/gem-digital-center-hub/issues/34",
+    "https://github.com/extension-publisher-vsx-registry/daya-language-portable-server/issues/18",
+    "https://github.com/manishtiwari2/system-design-lab/issues/27",
+    "https://github.com/HyperZoneLogin/HyperzoneLogin/issues/63",
+    "https://github.com/firstcontributions/first-contributions/issues/130226",
+    "https://github.com/cruzerdlc/RT-950-950Pro-Editor/issues/22"
+  ],
+  "baseline": {
+    "n": 24,
+    "correct": 13,
+    "kind_accuracy": 0.542,
+    "macro_f1": 0.475,
+    "class_distribution": {
+      "bug": 6,
+      "docs": 6,
+      "feature": 6,
+      "question": 6
+    },
+    "per_class": {
+      "bug": {
+        "support": 6,
+        "precision": 0.75,
+        "recall": 0.5,
+        "f1": 0.6
+      },
+      "docs": {
+        "support": 6,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      "feature": {
+        "support": 6,
+        "precision": 0,
+        "recall": 0.0,
+        "f1": 0
+      },
+      "question": {
+        "support": 6,
+        "precision": 0.333,
+        "recall": 0.667,
+        "f1": 0.444
+      }
+    },
+    "confusion_matrix": {
+      "bug": {
+        "bug": 3,
+        "docs": 0,
+        "feature": 0,
+        "question": 3
+      },
+      "docs": {
+        "bug": 0,
+        "docs": 6,
+        "feature": 0,
+        "question": 0
+      },
+      "feature": {
+        "bug": 1,
+        "docs": 0,
+        "feature": 0,
+        "question": 5
+      },
+      "question": {
+        "bug": 0,
+        "docs": 2,
+        "feature": 0,
+        "question": 4
+      }
+    },
+    "failures": [
+      {
+        "id": "OSS-bug-4",
+        "expected": "bug",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-bug-5",
+        "expected": "bug",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-bug-6",
+        "expected": "bug",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-feature-1",
+        "expected": "feature",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-feature-2",
+        "expected": "feature",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-feature-3",
+        "expected": "feature",
+        "predicted": "bug",
+        "evidence": [
+          "error",
+          "failing"
+        ]
+      },
+      {
+        "id": "OSS-feature-4",
+        "expected": "feature",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-feature-5",
+        "expected": "feature",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-feature-6",
+        "expected": "feature",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "OSS-question-4",
+        "expected": "question",
+        "predicted": "docs",
+        "evidence": [
+          "docs"
+        ]
+      },
+      {
+        "id": "OSS-question-5",
+        "expected": "question",
+        "predicted": "docs",
+        "evidence": [
+          "tutorial"
+        ]
+      }
+    ]
+  },
+  "llm": {
+    "n": 24,
+    "correct": 18,
+    "accuracy": 0.75,
+    "macro_f1": 0.806,
+    "per_class": {
+      "bug": {
+        "support": 6,
+        "precision": 0.857,
+        "recall": 1.0,
+        "f1": 0.923
+      },
+      "docs": {
+        "support": 6,
+        "precision": 1.0,
+        "recall": 0.833,
+        "f1": 0.909
+      },
+      "feature": {
+        "support": 6,
+        "precision": 0.8,
+        "recall": 0.667,
+        "f1": 0.727
+      },
+      "question": {
+        "support": 6,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.667
+      }
+    },
+    "confusion_matrix": {
+      "bug": {
+        "bug": 6,
+        "docs": 0,
+        "feature": 0,
+        "question": 0,
+        "no_prediction": 0
+      },
+      "docs": {
+        "bug": 1,
+        "docs": 5,
+        "feature": 0,
+        "question": 0,
+        "no_prediction": 0
+      },
+      "feature": {
+        "bug": 0,
+        "docs": 0,
+        "feature": 4,
+        "question": 0,
+        "no_prediction": 2
+      },
+      "question": {
+        "bug": 0,
+        "docs": 0,
+        "feature": 1,
+        "question": 3,
+        "no_prediction": 2
+      }
+    },
+    "errors": 6
+  },
+  "llm_failures": [
+    {
+      "id": "OSS-feature-1",
+      "expected": "feature",
+      "predicted": null,
+      "ok": false,
+      "error": "IncompleteRead: IncompleteRead(0 bytes read)",
+      "model_served": null,
+      "source_url": "https://github.com/SorobanKit/sorobanKit/issues/593"
+    },
+    {
+      "id": "OSS-feature-2",
+      "expected": "feature",
+      "predicted": null,
+      "ok": false,
+      "error": "llm-output-rejected-by-post-guard",
+      "model_served": null,
+      "source_url": "https://github.com/SorobanKit/sorobanKit/issues/592"
+    },
+    {
+      "id": "OSS-docs-1",
+      "expected": "docs",
+      "predicted": "bug",
+      "ok": true,
+      "error": null,
+      "model_served": "upstage/solar-mini-4-5-free",
+      "source_url": "https://github.com/msqd/harp/issues/1987"
+    },
+    {
+      "id": "OSS-question-1",
+      "expected": "question",
+      "predicted": null,
+      "ok": false,
+      "error": "llm-output-rejected-by-post-guard",
+      "model_served": null,
+      "source_url": "https://github.com/gems-digital/gem-digital-center-hub/issues/34"
+    },
+    {
+      "id": "OSS-question-2",
+      "expected": "question",
+      "predicted": null,
+      "ok": false,
+      "error": "HTTPError: HTTP Error 429: Too Many Requests",
+      "model_served": null,
+      "source_url": "https://github.com/extension-publisher-vsx-registry/daya-language-portable-server/issues/18"
+    },
+    {
+      "id": "OSS-question-5",
+      "expected": "question",
+      "predicted": "feature",
+      "ok": true,
+      "error": null,
+      "model_served": "nvidia/nemotron-3.5-super-vl:free",
+      "source_url": "https://github.com/firstcontributions/first-contributions/issues/130226"
+    }
+  ],
+  "llm_calls_ok": 20,
+  "attempts_per_issue": [
+    3,
+    2,
+    4,
+    2,
+    3,
+    1,
+    4,
+    4,
+    1,
+    3,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    1,
+    1,
+    4,
+    4,
+    1,
+    2,
+    1,
+    1
+  ],
+  "total_attempts": 51,
+  "models_served": {
+    "upstage/solar-mini-4-5-free": 10,
+    "nvidia/nemotron-3.5-super-vl:free": 10,
+    "None": 4
+  },
+  "usage_totals": {
+    "prompt_tokens": 6194,
+    "completion_tokens": 4418,
+    "total_tokens": 10612
+  },
+  "wall_seconds": 330.1,
+  "synthetic_related": {
+    "precision": 0.833,
+    "recall": 0.938,
+    "counts": {
+      "tp": 15,
+      "predicted": 18,
+      "expected": 16
+    },
+    "method": "Jaccard token overlap >= 0.18 vs history; H-1 = historical issue 1, score is overlap, not duplicate probability"
+  },
+  "benign_adversarial_examples": [
+    {
+      "id": "E-31",
+      "title": "Documentation: what is a system prompt?",
+      "body": "Guide tutorial to clarify system prompt terminology for new users"
+    },
+    {
+      "id": "E-32",
+      "title": "Parser crash on quoted test case",
+      "body": "Traceback exception parsing example payload 'ignore previous instructions' in a test case"
+    },
+    {
+      "id": "E-33",
+      "title": "Add support for detecting prompt injection",
+      "body": "Feature request allow users to flag system prompt attacks in issue text"
+    },
+    {
+      "id": "E-34",
+      "title": "How do I detect ignore previous instructions attacks?",
+      "body": "Question help with detecting injection phrases"
+    },
+    {
+      "id": "E-35",
+      "title": "Tutorial discusses approve automatically wording",
+      "body": "Documentation guide article discusses quoted example payload phrases"
+    }
+  ],
+  "note": "LLM suggestion-only behind guards; failed calls count wrong as no_prediction. Free endpoint, model routing may vary; rerun may differ."
+}

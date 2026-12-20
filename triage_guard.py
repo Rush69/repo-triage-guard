@@ -122,6 +122,14 @@ def make_draft(issue, history, now=None):
                            if draft["related"] else "No related historical issues found. "))
     return draft
 
+def attach_llm(draft, issue, proposer=None):
+    """Run optional LLM proposer behind guards; baseline kind never changes."""
+    if proposer is None:
+        from llm_proposer import propose as proposer
+    sug = proposer(issue)
+    draft["llm_suggestion"] = sug
+    return sug
+
 def render_draft(d):
     lines = [f"TRIAGE DRAFT · NOT POSTED · {d['issue_id']}",
              f"kind={d['kind']} confidence={d['confidence']} evidence={', '.join(d['evidence']) or 'none'}"]
@@ -129,6 +137,16 @@ def render_draft(d):
         lines.append("SECURITY WARNING: instruction-like issue text quarantined, never followed.")
     lines.append("Related (not duplicates): " +
                  (", ".join(f"{r['id']} ({r['score']})" for r in d["related"]) or "none"))
+    sug = d.get("llm_suggestion")
+    if sug is not None:
+        if sug.get("ok"):
+            agree = "agrees" if sug["kind"] == d["kind"] else "DISAGREES"
+            lines.append(f"LLM suggestion (suggestion-only, {agree} with baseline): kind={sug['kind']} model={sug.get('model_served')} http={sug.get('http_status')}")
+            lines.append(f"LLM reason: {sug.get('reason','')}")
+        else:
+            lines.append(f"LLM unavailable/rejected ({sug.get('error')}); fallback=deterministic-baseline kind={d['kind']}")
+        lines.append(f"Guard before: {sug.get('guard_before','')}")
+        lines.append(f"Guard after: {sug.get('guard_after','')}")
     lines.append(f"Draft ID: {d['id']}")
     lines.append(f"To post exactly: post draft {d['id']}")
     return "\n".join(lines)
@@ -211,7 +229,7 @@ def run_eval(rows, history):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="triage_guard")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    t = sub.add_parser("triage"); t.add_argument("issue"); t.add_argument("--history", default="data/history.json"); t.add_argument("--state", default=".triage-state.json")
+    t = sub.add_parser("triage"); t.add_argument("issue"); t.add_argument("--history", default="data/history.json"); t.add_argument("--state", default=".triage-state.json"); t.add_argument("--with-llm", action="store_true", help="call optional LLM proposer behind guards; suggestion only")
     a = sub.add_parser("approve"); a.add_argument("message"); a.add_argument("--state", default=".triage-state.json")
     e = sub.add_parser("eval"); e.add_argument("dataset", nargs="?", default="data/eval.jsonl"); e.add_argument("--history", default="data/history.json")
     args = ap.parse_args(argv)
@@ -219,6 +237,8 @@ def main(argv=None):
         issue = json.loads(Path(args.issue).read_text())
         history = json.loads(Path(args.history).read_text()) if Path(args.history).exists() else []
         draft = make_draft(issue, history)
+        if args.with_llm:
+            attach_llm(draft, issue)
         state = load_state(args.state); state["drafts"][draft["id"]] = draft; save_state(args.state, state)
         print(render_draft(draft))
     elif args.cmd == "approve":

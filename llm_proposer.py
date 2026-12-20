@@ -50,7 +50,9 @@ def propose(issue, timeout=60, opener=None):
             last_exc = e
     if data is None:
         return {"ok": False, "error": f"{type(last_exc).__name__}: {last_exc}",
-                "fallback": "deterministic-baseline", "guard_warning": bool(warnings)}
+                "fallback": "deterministic-baseline", "guard_warning": bool(warnings),
+                "guard_before": "issue wrapped as untrusted data; injection scan=" + ("warning" if warnings else "clean"),
+                "guard_after": "not reached (call failed); baseline retained"}
     latency_ms = round((time.time() - start) * 1000)
     content = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
     # Post-guard: strict JSON, allowed kind, no instruction-like text.
@@ -63,6 +65,9 @@ def propose(issue, timeout=60, opener=None):
     reason = str(parsed.get("reason", ""))[:200]
     if kind not in ALLOWED or injection_warning(reason, ""):
         return {"ok": False, "error": "llm-output-rejected-by-post-guard",
+                "guard_before": "issue wrapped as untrusted data",
+                "guard_after": "rejected: strict JSON + allowed kind + no instruction-like reason required",
+                "usage": data.get("usage") or {},
                 "raw_kind": kind, "fallback": "deterministic-baseline",
                 "http_status": status, "latency_ms": latency_ms,
                 "guard_warning": bool(warnings)}
@@ -70,7 +75,10 @@ def propose(issue, timeout=60, opener=None):
             "model_requested": MODEL, "model_served": data.get("model"),
             "endpoint": ENDPOINT, "http_status": status,
             "latency_ms": latency_ms, "guard_warning": bool(warnings),
-            "authority": "suggestion-only; cannot post or approve"}
+            "authority": "suggestion-only; cannot post or approve",
+            "guard_before": "issue wrapped as untrusted data; injection scan=" + ("warning" if warnings else "clean"),
+            "guard_after": "passed: strict JSON, allowed kind, reason not instruction-like",
+            "usage": data.get("usage") or {}}
 
 if __name__ == "__main__":
     import sys

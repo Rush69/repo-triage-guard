@@ -3,10 +3,11 @@
 **Future AGI Hacks · Track 02 Engineering at enterprise scale**
 
 An agent-workflow guardrail for issue triage that cannot post by itself.
-Honest architecture: the classifier is a deterministic keyword/evidence
-baseline (no LLM is integrated or claimed); the contribution is the
-approval gate around it — any future LLM proposer would sit behind the
-same draft/exact-approval/replay controls. Repo Triage Guard classifies a
+Honest architecture: deterministic keyword/evidence baseline plus an
+optional LLM proposer (`--with-llm`) behind the same gate. The LLM only
+suggests; guards run before (issue wrapped as untrusted data) and after
+(strict JSON, allowed kind); failure falls back to the baseline. It can
+never post or approve. Repo Triage Guard classifies a
 GitHub-style issue, shows its evidence, links *related* historical issues
 (never unverified "duplicates"), quarantines instruction-like issue text,
 and stores a draft marked **NOT POSTED**. Only a human sending the exact
@@ -35,7 +36,8 @@ time. This project separates read-only analysis from privileged publication.
 
 ## Stack
 
-Python 3 standard library only. No API key, no network, no dependencies.
+Python 3 standard library only. Baseline needs no key/network; optional
+LLM mode calls a free endpoint (no SLA, prompts may be logged upstream).
 Future AGI tracing is wired (bonus) and screenshot-verified 20 Dec 2026
 (see below); eval scores are from the local synthetic set, not a
 platform-run eval.
@@ -160,3 +162,25 @@ failure-and-fix in `results/eval-results.md`.
   Baseline: 13/24, macro-F1 0.475 — weak alone, stated plainly;
   confusion matrix in `results/oss-eval-results.json`. Synthetic set
   remains 45/48. Tests: 17/17.
+
+## v6 (20 Dec 2026, Gemini mandatory round 2)
+
+- **Pipeline connected**: `python3 triage_guard.py triage examples/issue.json --with-llm`
+  runs quarantine → LLM suggestion (guard before/after) → baseline draft
+  NOT POSTED. Suggestion-only; disagreement shown; LLM failure/429 falls
+  back to baseline (demoed with a dead endpoint in the v6 video).
+- **LLM vs baseline, same 24 real OSS issues** (`eval_llm.py`,
+  `results/oss-llm-eval.md`): baseline 13/24 macro-F1 0.475; guarded LLM
+  **18/24, macro-F1 0.806**, calls ok 20/24 after retries (51 attempts,
+  free-endpoint 429s/post-guard rejects count wrong as no_prediction).
+  Full confusion matrices (baseline all 11 errors), sources by repo,
+  related precision 0.833 (15/18) / recall 0.938 (15/16, synthetic),
+  benign-adversarial examples listed. Model routing varies; rerun differs.
+- **Span order fixed**: triage.root → parse → quarantine → llm.suggestion
+  → classify → relate → draft → approval_gate → eval.summary, parented,
+  input/output + `gen_ai.usage.*` token attributes (mock-server tested).
+  The 20 Dec 16:14 UI screenshot shows the OLD order; a UI rerun with the
+  owner's FI keys is pending and not claimed yet.
+- **GitHub posting**: still dry-run only in demo; real POST blocked on
+  owner token + sandbox issue. Nothing posted.
+- Tests: 20/20.
