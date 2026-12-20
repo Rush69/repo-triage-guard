@@ -101,9 +101,9 @@ Official docs: Future AGI Cloud tracing/evals need a free account plus
 they are never committed here. Live trace export is **screenshot-verified** (20 Dec 2026): Rico ran the
 adapter from his phone (Termux), `connected=True http=200`, and the
 Future AGI Tracing view shows project `repo-triage-guard` with the real
-span tree (20 Dec 2026 16:14 WIB): triage.root → parse → quarantine →
-classify → relate → draft → approval_gate → llm.suggestion →
-eval.summary, input/output attributes visible. Without keys the adapter still runs in labelled
+span tree (20 Dec 2026 16:48 WIB): triage.root → parse → quarantine →
+llm.suggestion → classify → relate → draft → approval_gate →
+eval.summary, 324 total tokens, injection input and kind=bug output visible. Without keys the adapter still runs in labelled
 MOCK mode and exports `results/mock-trace.json` with traceAI-shaped
 spans (issue.received → classify → injection.check → related.lookup →
 draft.created → eval.summary).
@@ -137,8 +137,8 @@ failure-and-fix in `results/eval-results.md`.
 ## Rebuild 20 Dec 2026 (Gemini mandatory)
 
 - **Span tree with input/output**: `future_agi_adapter.py` records
-  parse → quarantine → classify → relate → draft → approval_gate
-  (+ optional llm.suggestion, eval.summary), each span with real
+  parse → quarantine → llm.suggestion → classify → relate → draft →
+  approval_gate → eval.summary, each span with real
   measured latency and `input`/`output` attributes in the OTLP payload
   (mock-server tested). Run with your own FI keys to see the tree in
   the Tracing UI: `python3 future_agi_adapter.py examples/issue.json --llm`
