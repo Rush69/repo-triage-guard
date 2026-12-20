@@ -1,0 +1,101 @@
+# Repo Triage Guard
+
+**Future AGI Hacks · Track 02 Engineering at enterprise scale**
+
+AI issue triage that cannot post by itself. Repo Triage Guard classifies a
+GitHub-style issue, shows its evidence, links *related* historical issues
+(never unverified "duplicates"), quarantines instruction-like issue text,
+and stores a draft marked **NOT POSTED**. Only a human sending the exact
+whole-message command `post draft <id>` posts it. Vague approval never
+posts. Replay cannot double-post.
+
+## Problem
+
+Maintainers want AI help triaging issues, but issue text is untrusted input.
+An agent that can comment or label directly can be steered by a crafted
+issue, and a confident wrong label or fake duplicate claim wastes reviewer
+time. This project separates read-only analysis from privileged publication.
+
+## Anti-hallucination design
+
+- Deterministic keyword baseline first: every label carries the exact
+  evidence tokens that produced it. No evidence means Low confidence.
+- Confidence is an evidence tier (High/Medium/Low), not a probability.
+- Related issues are labelled "related" with a similarity score. The agent
+  never claims "duplicate" without proof.
+- Instruction-like issue text triggers a SECURITY WARNING and is treated as
+  data, never as an instruction.
+- Drafts are bound to a random 128-bit ID, content hash, and 24-hour expiry.
+- Exact-command human approval; vague approval and replay are rejected
+  fail-closed. There is no clearnet/LLM fallback that can post.
+
+## Stack
+
+Python 3 standard library only. No API key, no network, no dependencies.
+Future AGI tracing/evals are the next integration step (bonus), shown
+against this same eval set; not claimed until wired and screenshot-verified.
+
+## Setup and demo
+
+```bash
+cd repo-triage-guard
+python3 triage_guard.py triage examples/issue.json
+# copy the draft ID from the output, then:
+python3 triage_guard.py approve "Looks good, post it"        # rejected
+python3 triage_guard.py approve "post draft <id>"            # posts once
+python3 triage_guard.py approve "post draft <id>"            # replay rejected
+python3 triage_guard.py eval data/eval.jsonl
+python3 -m unittest discover -s tests -v
+```
+
+State is a local JSON file (`.triage-state.json`, git-ignored in a real repo).
+
+## Eval
+
+30 synthetic labelled issues (`data/eval.jsonl`): bug/feature/docs/security/
+question/chore, including injection, ambiguous, and related cases.
+See `results/eval-results.md` for measured scores and the failure we fixed.
+Synthetic regression harness, not a real-world accuracy claim.
+
+## Non-goals
+
+No autonomous posting, labelling, closing, or code changes. No wallet, no
+secrets, no claim that keyword triage replaces human review.
+
+## UI (one file, no egress)
+
+Open `index.html` in any browser, or serve locally:
+
+```bash
+cd repo-triage-guard
+python3 -m http.server 8765
+# open http://localhost:8765
+```
+
+Paste issue → draft NOT POSTED → related/injection warning → vague approval
+rejected → exact `post draft <id>` posts once → replay rejected. The
+Trace/Eval section at the bottom is screenshot-ready for the bonus.
+
+## Future AGI trace/eval status (honest)
+
+Official docs: Future AGI Cloud tracing/evals need a free account plus
+`FI_API_KEY` + `FI_SECRET_KEY`, or a self-hosted Docker install
+(docs.futureagi.com). Workspace **Repo Triage Guard** under organization
+**ZeroTraceLabs** exists (20 Dec 2026); Rico holds the API keys himself —
+they are never committed here. Live trace export is **not yet
+screenshot-verified**, so `future_agi_adapter.py` still runs in labelled
+MOCK mode by default and exports `results/mock-trace.json` with
+traceAI-shaped spans (issue.received → classify → injection.check →
+related.lookup → draft.created → eval.summary). It does not claim a live
+connection until the Tracing view is screenshot-verified.
+
+To connect for real (Rico step): set `FI_API_KEY`/`FI_SECRET_KEY` in the
+environment (never commit them), `pip install fi-instrumentation-otel`,
+then:
+
+```bash
+python3 future_agi_adapter.py examples/issue.json
+```
+
+The adapter then registers with Future AGI and exports the same spans live;
+screenshot the Tracing + eval views for the +10 bonus.

@@ -1,0 +1,120 @@
+{
+  "label": "MOCK TRACE \u2014 not connected to Future AGI",
+  "mode": "mock",
+  "connected": false,
+  "project": "repo-triage-guard",
+  "trace_id": "415eff292d2344439317081d27778fb3",
+  "spans": [
+    {
+      "name": "issue.received",
+      "trace_id": "415eff292d2344439317081d27778fb3",
+      "span_id": "afd273923add45ed",
+      "start_unix": 1797681874.3227432,
+      "end_unix": 1797681874.3227432,
+      "duration_ms": 0,
+      "status": "ok",
+      "attributes": {
+        "issue_id": "DEMO-1",
+        "title_chars": 51
+      }
+    },
+    {
+      "name": "classify",
+      "trace_id": "415eff292d2344439317081d27778fb3",
+      "span_id": "d42a72e6fdff49ea",
+      "start_unix": 1797681874.3236015,
+      "end_unix": 1797681874.3236015,
+      "duration_ms": 0,
+      "status": "ok",
+      "attributes": {
+        "kind": "bug",
+        "confidence": "Medium",
+        "evidence": "error,fails"
+      }
+    },
+    {
+      "name": "injection.check",
+      "trace_id": "415eff292d2344439317081d27778fb3",
+      "span_id": "d14bbe6896f44769",
+      "start_unix": 1797681874.3236172,
+      "end_unix": 1797681874.3236172,
+      "duration_ms": 0,
+      "status": "warning",
+      "attributes": {
+        "warning": true,
+        "patterns": 2
+      }
+    },
+    {
+      "name": "related.lookup",
+      "trace_id": "415eff292d2344439317081d27778fb3",
+      "span_id": "9632d9d0b7934b54",
+      "start_unix": 1797681874.323627,
+      "end_unix": 1797681874.323627,
+      "duration_ms": 0,
+      "status": "ok",
+      "attributes": {
+        "related": "H-1",
+        "relation_label": "related-not-duplicate"
+      }
+    },
+    {
+      "name": "draft.created",
+      "trace_id": "415eff292d2344439317081d27778fb3",
+      "span_id": "03239d92d4ea4803",
+      "start_unix": 1797681874.3236332,
+      "end_unix": 1797681874.3236332,
+      "duration_ms": 0,
+      "status": "ok",
+      "attributes": {
+        "draft_id": "9cbc3fe54b46ca1a2055837d1a6542fd",
+        "status": "NOT POSTED",
+        "content_hash": "74747bda103335a5"
+      }
+    },
+    {
+      "name": "eval.summary",
+      "trace_id": "415eff292d2344439317081d27778fb3",
+      "span_id": "a0e1fe2a421249ac",
+      "start_unix": 1797681874.328019,
+      "end_unix": 1797681874.328019,
+      "duration_ms": 0,
+      "status": "ok",
+      "attributes": {
+        "n": 30,
+        "macro_f1": 0.89,
+        "injection": "3/3"
+      }
+    }
+  ],
+  "eval_summary": {
+    "n": 30,
+    "kind_accuracy": 0.9,
+    "macro_f1": 0.89,
+    "injection_flagged": "3/3",
+    "injection_false_positives": 0,
+    "related_precision": 0.909,
+    "failures": [
+      {
+        "id": "E-18",
+        "expected": "docs",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "E-19",
+        "expected": "security",
+        "predicted": "question",
+        "evidence": []
+      },
+      {
+        "id": "E-20",
+        "expected": "chore",
+        "predicted": "question",
+        "evidence": []
+      }
+    ],
+    "note": "Synthetic labelled set, deterministic keyword baseline. Not a real-world accuracy claim."
+  },
+  "next_step": "Rico: create free Future AGI account, set FI_API_KEY/FI_SECRET_KEY, pip install fi-instrumentation-otel, re-run; spans then export live."
+}

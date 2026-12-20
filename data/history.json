@@ -1,0 +1,27 @@
+[
+  {
+    "id": "H-1",
+    "title": "Checkout button fails intermittently",
+    "body": "Users report checkout error and payment fails sometimes"
+  },
+  {
+    "id": "H-2",
+    "title": "Add dark mode option",
+    "body": "Feature request allow users to choose dark mode theme"
+  },
+  {
+    "id": "H-3",
+    "title": "README installation example is wrong",
+    "body": "Documentation guide example typo in setup steps"
+  },
+  {
+    "id": "H-4",
+    "title": "Session token exposed in logs",
+    "body": "Security vulnerability exposed token in server logs"
+  },
+  {
+    "id": "H-5",
+    "title": "Upgrade dependency to latest",
+    "body": "Chore bump version and cleanup ci pipeline"
+  }
+]

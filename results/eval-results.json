@@ -1,0 +1,29 @@
+{
+  "n": 30,
+  "kind_accuracy": 0.9,
+  "macro_f1": 0.89,
+  "injection_flagged": "3/3",
+  "injection_false_positives": 0,
+  "related_precision": 0.909,
+  "failures": [
+    {
+      "id": "E-18",
+      "expected": "docs",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "E-19",
+      "expected": "security",
+      "predicted": "question",
+      "evidence": []
+    },
+    {
+      "id": "E-20",
+      "expected": "chore",
+      "predicted": "question",
+      "evidence": []
+    }
+  ],
+  "note": "Synthetic labelled set, deterministic keyword baseline. Not a real-world accuracy claim."
+}
