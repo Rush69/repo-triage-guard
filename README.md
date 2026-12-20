@@ -260,3 +260,15 @@ failure-and-fix in `results/eval-results.md`.
   (20 Dec 2026). The 6 failures are the recorded LLM errors above
   (4 failed calls + 2 misclassified on OSS rows).
 - Tests: 24/24.
+
+## v12 (20 Dec 2026, final micro-patch)
+
+- **Evals composition, no headline inflation**: 35 rows =
+  24 OSS (**18/24 = 75.0%**, 6 failed) + 11 benign/injection
+  (**11/11**) = **29/35 = 82.86%**. Video closing shows OSS and
+  Evals scores side by side.
+- Video v12: trace/Evals screenshots aspect-preserved (contain, no
+  stretch), Attributes input/output zoom inset, Evals Summary plus
+  Dataset Data rows, complete JSON summary with body, clean
+  unittest frame.
+- Tests: 24/24.
