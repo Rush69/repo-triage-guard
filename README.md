@@ -32,8 +32,9 @@ time. This project separates read-only analysis from privileged publication.
 ## Stack
 
 Python 3 standard library only. No API key, no network, no dependencies.
-Future AGI tracing/evals are the next integration step (bonus), shown
-against this same eval set; not claimed until wired and screenshot-verified.
+Future AGI tracing is wired (bonus) and screenshot-verified 20 Dec 2026
+(see below); eval scores are from the local synthetic set, not a
+platform-run eval.
 
 ## Setup and demo
 
@@ -82,12 +83,13 @@ Official docs: Future AGI Cloud tracing/evals need a free account plus
 `FI_API_KEY` + `FI_SECRET_KEY`, or a self-hosted Docker install
 (docs.futureagi.com). Workspace **Repo Triage Guard** under organization
 **ZeroTraceLabs** exists (20 Dec 2026); Rico holds the API keys himself —
-they are never committed here. Live trace export is **not yet
-screenshot-verified**, so `future_agi_adapter.py` still runs in labelled
-MOCK mode by default and exports `results/mock-trace.json` with
-traceAI-shaped spans (issue.received → classify → injection.check →
-related.lookup → draft.created → eval.summary). It does not claim a live
-connection until the Tracing view is screenshot-verified.
+they are never committed here. Live trace export is **screenshot-verified** (20 Dec 2026): Rico ran the
+adapter from his phone (Termux), `connected=True http=200`, and the
+Future AGI Tracing view shows project `repo-triage-guard` with the
+`eval.summary` span. Without keys the adapter still runs in labelled
+MOCK mode and exports `results/mock-trace.json` with traceAI-shaped
+spans (issue.received → classify → injection.check → related.lookup →
+draft.created → eval.summary).
 
 No SDK needed (Termux/Android cannot build `fi-instrumentation-otel`'s
 Rust dependency). Official docs
@@ -96,8 +98,8 @@ JSON to `POST https://api.futureagi.com/tracer/v1/traces` with headers
 `X-Api-Key` + `X-Secret-Key`, resource `project_name` + `project_type=observe`;
 keys resolve to the owning org/workspace. `future_agi_adapter.py` is
 stdlib-only and sends exactly that (mock-server tested, 7/7 tests).
-Live send is still **not screenshot-verified** until Rico runs it with
-his own keys:
+Live send was screenshot-verified 20 Dec 2026 as above. To reproduce
+with your own keys:
 
 ```bash
 cd ~/repo-triage-guard && git pull
@@ -106,5 +108,9 @@ export FI_SECRET_KEY="your-secret-key"
 python3 future_agi_adapter.py examples/issue.json
 ```
 
-Expect `connected=True http=200`, then screenshot Tracing + eval views
-for the +10 bonus. Never commit or chat the keys.
+Expect `connected=True http=200`, then check the Tracing view for the
+`eval.summary` span. Never commit or chat the keys.
+
+Claim bounds: "no autonomous posting" describes this workflow/demo;
+"0 false positives" is on the 30-case synthetic test set above, not a
+real-world guarantee.
