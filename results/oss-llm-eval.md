@@ -76,3 +76,15 @@
 - E-35: Tutorial discusses approve automatically wording — Documentation guide article discusses quoted example payload phrases
 
 LLM suggestion-only behind guards; failed calls count wrong as no_prediction. Free endpoint, model routing may vary; rerun may differ.
+
+## LLM failure breakdown (6 errors = 4 failed calls + 2 misclassified)
+- Failed calls (no_prediction, counted wrong): 1x HTTP 429
+  (OSS-question-2), 2x post-guard reject
+  (OSS-feature-2, OSS-question-1), 1x IncompleteRead network
+  (OSS-feature-1). Operational drop rate 4/24 after retries
+  (51 attempts).
+- Misclassified (call ok, wrong kind): OSS-docs-1 docs->bug,
+  OSS-question-5 question->feature.
+- LLM confusion above: bug 6/6, docs 5/6 (1->bug),
+  feature 4/6 (2 no_prediction), question 3/6
+  (1->feature, 2 no_prediction). 18 correct.

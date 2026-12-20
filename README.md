@@ -225,3 +225,27 @@ failure-and-fix in `results/eval-results.md`.
   `GITHUB_TOKEN` in your own env is required for a real POST.
 - Tests: 24/24. Future AGI Evals/Protect tab still not shown; eval
   scores remain local (synthetic + recorded OSS), not platform-run.
+
+## v10 (20 Dec 2026, Gemini mandatory round 4)
+
+- **Wording fixed**: re-triage may mint a fresh draft ID, but it
+  cannot approve/post a second draft for the same issue (per-issue
+  replay guard). `approve` = local exact-approval state only;
+  `github_poster.py --execute` = the real GitHub POST (HTTP 201).
+- **Model label aligned**: requested model is the router alias
+  `kilo-auto/free`; the served model varies per call (terminal demo:
+  `nvidia/nemotron-3.5-super-vl:free`, also visible in the trace
+  span attributes gen_ai.request.model vs gen_ai.response.model).
+  Same pipeline, router alias vs served model — not different runs.
+- **Eval failure detail**: 6 LLM errors = 4 failed calls
+  (1x 429, 2x post-guard reject, 1x IncompleteRead; 4/24 drop rate
+  after 51 attempts) + 2 misclassified (docs->bug, question->feature).
+  Full confusion in `results/oss-llm-eval.md`.
+- **Future AGI Evals dataset ready**: `make_evals_dataset.py` builds
+  `results/future-agi-evals-dataset.csv` (35 rows: 24 OSS + 5 benign
+  adversarial + 6 injection, columns input/output/context/
+  expected_answer). `upload_evals.py` uploads via the official
+  `futureagi` SDK (`fi.platform.Client().datasets.create_from_file`)
+  using the owner's FI keys in his own shell; dashboard CSV upload
+  is the fallback. Platform eval scores not yet claimed.
+- Tests: 24/24.
