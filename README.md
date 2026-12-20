@@ -89,13 +89,22 @@ traceAI-shaped spans (issue.received → classify → injection.check →
 related.lookup → draft.created → eval.summary). It does not claim a live
 connection until the Tracing view is screenshot-verified.
 
-To connect for real (Rico step): set `FI_API_KEY`/`FI_SECRET_KEY` in the
-environment (never commit them), `pip install fi-instrumentation-otel`,
-then:
+No SDK needed (Termux/Android cannot build `fi-instrumentation-otel`'s
+Rust dependency). Official docs
+(docs.futureagi.com/docs/integrations/opentelemetry): standard OTLP/HTTP
+JSON to `POST https://api.futureagi.com/tracer/v1/traces` with headers
+`X-Api-Key` + `X-Secret-Key`, resource `project_name` + `project_type=observe`;
+keys resolve to the owning org/workspace. `future_agi_adapter.py` is
+stdlib-only and sends exactly that (mock-server tested, 7/7 tests).
+Live send is still **not screenshot-verified** until Rico runs it with
+his own keys:
 
 ```bash
+cd ~/repo-triage-guard && git pull
+export FI_API_KEY="your-api-key"
+export FI_SECRET_KEY="your-secret-key"
 python3 future_agi_adapter.py examples/issue.json
 ```
 
-The adapter then registers with Future AGI and exports the same spans live;
-screenshot the Tracing + eval views for the +10 bonus.
+Expect `connected=True http=200`, then screenshot Tracing + eval views
+for the +10 bonus. Never commit or chat the keys.

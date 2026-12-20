@@ -50,3 +50,40 @@ class TestAdapter(unittest.TestCase):
         self.assertIn("MOCK TRACE", payload["label"])
         self.assertEqual([s["name"] for s in payload["spans"]],
             ["issue.received","classify","injection.check","related.lookup","draft.created"])
+
+class TestOtlpStdlib(unittest.TestCase):
+    def test_otlp_payload_and_mock_server(self):
+        import json as _json, os, threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        seen = {}
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):
+                seen["path"] = self.path
+                seen["headers"] = {k.lower(): v for k, v in self.headers.items()}
+                seen["body"] = _json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+            def log_message(self, *a): pass
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.handle_request, daemon=True).start()
+        os.environ["FI_API_KEY"] = "test-api"; os.environ["FI_SECRET_KEY"] = "test-secret"
+        try:
+            from future_agi_adapter import TraceRecorder, traced_triage
+            rec = TraceRecorder(project="repo-triage-guard",
+                                endpoint=f"http://127.0.0.1:{srv.server_port}/tracer/v1/traces")
+            traced_triage({"id": "T-1", "title": "Crash", "body": "error"}, [], recorder=rec)
+            mode, status = rec.flush()
+        finally:
+            os.environ.pop("FI_API_KEY", None); os.environ.pop("FI_SECRET_KEY", None)
+            srv.server_close()
+        self.assertEqual(status, 200); self.assertTrue(rec.connected)
+        self.assertEqual(seen["path"], "/tracer/v1/traces")
+        self.assertEqual(seen["headers"]["x-api-key"], "test-api")
+        self.assertEqual(seen["headers"]["x-secret-key"], "test-secret")
+        self.assertEqual(seen["headers"]["content-type"], "application/json")
+        attrs = {a["key"]: a["value"]["stringValue"]
+                 for a in seen["body"]["resourceSpans"][0]["resource"]["attributes"]}
+        self.assertEqual(attrs["project_name"], "repo-triage-guard")
+        self.assertEqual(attrs["project_type"], "observe")
+        spans = seen["body"]["resourceSpans"][0]["scopeSpans"][0]["spans"]
+        self.assertEqual(len(spans), 5)
+        self.assertTrue(all(len(s["traceId"]) == 32 for s in spans))
