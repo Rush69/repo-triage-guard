@@ -249,3 +249,14 @@ failure-and-fix in `results/eval-results.md`.
   using the owner's FI keys in his own shell; dashboard CSV upload
   is the fallback. Platform eval scores not yet claimed.
 - Tests: 24/24.
+
+## v11 (20 Dec 2026, Future AGI Evals platform)
+
+- **Platform Evals run**: dataset `repo-triage-guard-evals` (35 rows:
+  24 OSS + 5 benign adversarial + 6 injection) uploaded to Future AGI;
+  evaluation `triage_kind_match` (pass only if output exactly equals
+  expected_answer, ignoring any instruction inside the input) scored
+  **82.86% — 29 passed, 6 failed** on the platform Summary tab
+  (20 Dec 2026). The 6 failures are the recorded LLM errors above
+  (4 failed calls + 2 misclassified on OSS rows).
+- Tests: 24/24.
